@@ -81,10 +81,13 @@ namespace ctranslate2 {
       }
 
       std::vector<std::vector<std::pair<std::string, float>>>
-      detect_language(const StorageView& features) {
+      detect_language(const StorageView& features, const std::optional<std::vector<int>>& gather_languages = std::nullopt) {
         std::shared_lock lock(_mutex);
         assert_model_is_ready();
-        auto futures = _pool->detect_language(features);
+        models::WhisperOptions options;  // 使用完整命名空間  
+        if (gather_languages)  
+          options.gather_languages = gather_languages.value();
+        auto futures = _pool->detect_language(features, options);
         return wait_on_futures(std::move(futures));
       }
 
@@ -298,6 +301,8 @@ namespace ctranslate2 {
 
         .def("detect_language", &WhisperWrapper::detect_language,
              py::arg("features"),
+             py::arg("gather_languages")=py::none(),
+
              py::call_guard<py::gil_scoped_release>(),
              R"pbdoc(
                  Returns the probability of each language.
@@ -307,6 +312,8 @@ namespace ctranslate2 {
                      ``[batch_size, n_mels, chunk_length]``. This method also accepts the encoded
                      features returned by the method :meth:`ctranslate2.models.Whisper.encode`,
                      which have shape ``[batch_size, chunk_length // 2, d_model]``.
+                   gather_languages: Optional list of language token IDs to detect. If not provided,
+                    all languages will be detected.
 
                  Returns:
                    For each batch, a list of pairs (language, probability) ordered from

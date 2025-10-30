@@ -56,6 +56,8 @@ namespace ctranslate2 {
       // List of token IDs to suppress.
       // -1 will suppress a default set of symbols as defined in the model config.json file.
       std::vector<int> suppress_tokens = {-1};
+
+      std::vector<int> gather_languages;
     };
 
     struct WhisperGenerationResult {
@@ -130,7 +132,7 @@ namespace ctranslate2 {
                const WhisperOptions& options);
 
       std::vector<std::vector<std::pair<std::string, float>>>
-      detect_language(StorageView features);
+      detect_language(StorageView features, const WhisperOptions& options = {});
 
       std::vector<WhisperAlignmentResult>
       align(StorageView features,
@@ -176,7 +178,7 @@ namespace ctranslate2 {
                WhisperOptions options = {});
 
       std::vector<std::future<std::vector<std::pair<std::string, float>>>>
-      detect_language(const StorageView& features);
+      detect_language(const StorageView& features, const WhisperOptions& options = {});
 
       std::vector<std::future<WhisperAlignmentResult>>
       align(const StorageView& features,

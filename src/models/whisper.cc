@@ -567,7 +567,7 @@ namespace ctranslate2 {
     }
 
     std::vector<std::vector<std::pair<std::string, float>>>
-    WhisperReplica::detect_language(StorageView features) {
+    WhisperReplica::detect_language(StorageView features,  const WhisperOptions& options) {
       if (!is_multilingual())
         throw std::runtime_error("detect_language can only be called on multilingual models");
 
@@ -583,8 +583,19 @@ namespace ctranslate2 {
 
       const int32_t sot = vocabulary.bos_id();
       std::vector<int32_t> lang_ids;
-      for (const auto& id : _model->config["lang_ids"])
-        lang_ids.push_back(id);
+      // for (const auto& id : _model->config["lang_ids"])
+      //   lang_ids.push_back(id);
+
+       // 如果指定了 gather_languages,只使用這些語言
+      if (!options.gather_languages.empty()) {
+        for (const auto& id : options.gather_languages) {
+          lang_ids.push_back(id);  
+        }
+      } else {
+        // 否則使用所有語言
+        for (const auto& id : _model->config["lang_ids"])
+          lang_ids.push_back(id);
+      }
 
       const dim_t batch_size = features.dim(0);
       const dim_t num_langs = lang_ids.size();
@@ -691,11 +702,11 @@ namespace ctranslate2 {
     }
 
     std::vector<std::future<std::vector<std::pair<std::string, float>>>>
-    Whisper::detect_language(const StorageView& features) {
+    Whisper::detect_language(const StorageView& features, const WhisperOptions& options) {
       const size_t batch_size = features.dim(0);
       return post_batch<std::vector<std::pair<std::string, float>>>(
-        [features = features.sync_copy()](WhisperReplica& replica) mutable {
-          return replica.detect_language(std::move(features));
+        [features = features.sync_copy(), options = std::move(options)](WhisperReplica& replica) mutable {
+          return replica.detect_language(std::move(features), options);
         },
         batch_size);
     }
